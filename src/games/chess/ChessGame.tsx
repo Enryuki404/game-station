@@ -523,7 +523,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({ onBack, initialRoomCode, i
             </div>
 
             <span
-              className={`px-3 py-1 rounded-full text-xs font-bold border ${
+              className={`px-3 py-1 rounded-md text-xs font-bold border ${
                 chess.inCheck() || chess.isCheckmate()
                   ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
                   : 'bg-slate-800 text-slate-200 border-slate-700'

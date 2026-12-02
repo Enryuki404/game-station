@@ -484,7 +484,7 @@ export const LastOneCardBack: React.FC<{
 
         {!isMini && (
           <span
-            className={`rounded-full bg-white/10 border border-white/20 font-black text-white uppercase whitespace-nowrap ${
+            className={`rounded-md bg-white/10 border border-white/20 font-black text-white uppercase whitespace-nowrap ${
               isSm
                 ? 'px-1 py-[1px] text-[6px] tracking-wide leading-none'
                 : 'px-1.5 py-[1px] text-[7px] sm:text-[8.5px] tracking-wider leading-tight'
@@ -546,7 +546,7 @@ export const LastOneDrawDeck: React.FC<{
 
       {showLabel && (
         <span
-          className={`px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold font-mono-num border ${
+          className={`px-2.5 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold font-mono-num border ${
             mustDrawPenalty
               ? 'bg-rose-500 text-white border-rose-200'
               : canDraw && !hasPlayableCard
@@ -621,7 +621,7 @@ export const LastOneLauncher: React.FC<{
         {/* Top LAST ONE! Launcher faceplate */}
         <div className="relative w-full py-2 px-1.5 rounded-xl bg-black/75 border border-white/12 overflow-hidden flex flex-col items-center justify-center gap-1 shadow-inner">
           <LastOneEmblem className="w-8 h-8 sm:w-9 sm:h-9 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]" />
-          <span className={`px-1.5 py-[1px] rounded-full border text-[6.5px] sm:text-[7px] font-black tracking-wider uppercase whitespace-nowrap leading-none ${pillCls}`}>
+          <span className={`px-1.5 py-[1px] rounded-md border text-[6.5px] sm:text-[7px] font-black tracking-wider uppercase whitespace-nowrap leading-none ${pillCls}`}>
             {streakCount > 0 ? `${streakCount}× AMAN` : 'LAST ONE'}
           </span>
           <span

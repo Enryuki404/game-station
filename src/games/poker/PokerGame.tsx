@@ -267,11 +267,11 @@ export const PokerGame: React.FC<PokerGameProps> = ({ onBack }) => {
           <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
             <span
               key={state.pot}
-              className="inline-flex items-center gap-2 rounded-full bg-black/45 border border-amber-400/35 px-4 py-1.5 text-sm font-extrabold font-mono-num text-amber-300 animate-pot-pulse"
+              className="inline-flex items-center gap-2 rounded-md bg-black/45 border border-amber-400/35 px-4 py-1.5 text-sm font-extrabold font-mono-num text-amber-300 animate-pot-pulse"
             >
               <Coins className="w-4 h-4" /> POT: {state.pot.toLocaleString('id-ID')}
             </span>
-            <span className="rounded-full bg-black/35 border border-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-200">
+            <span className="rounded-md bg-black/35 border border-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-200">
               {state.street}
             </span>
           </div>
@@ -291,7 +291,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({ onBack }) => {
             })}
           </div>
 
-          <p className="text-center text-xs sm:text-sm font-semibold text-emerald-100 bg-black/35 px-4 py-1.5 rounded-full">
+          <p className="text-center text-xs sm:text-sm font-semibold text-emerald-100 bg-black/35 px-4 py-1.5 rounded-md">
             {state.status}
           </p>
         </div>
@@ -324,7 +324,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({ onBack }) => {
                   {human.chips.toLocaleString('id-ID')} chip
                 </p>
                 {liveEval && (
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-xs font-bold text-indigo-200">
+                  <span className="inline-block px-2.5 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/40 text-xs font-bold text-indigo-200">
                     {liveEval.name}
                   </span>
                 )}

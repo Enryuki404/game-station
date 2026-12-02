@@ -184,7 +184,7 @@ export const OpponentSeat: React.FC<{
         compact={isCompact}
       />
       {player.saidUno && !player.eliminated && (
-        <span className="px-1.5 py-[1px] rounded-full bg-amber-400 text-slate-950 text-[8.5px] font-black tracking-wide shadow">
+        <span className="px-1.5 py-[1px] rounded-md bg-amber-400 text-slate-950 text-[8.5px] font-black tracking-wide shadow">
           LAST ONE!
         </span>
       )}
@@ -257,8 +257,8 @@ export const TableFeltWatermark: React.FC = () => (
         1
       </text>
 
-      {/* Rounded LAST ONE pill */}
-      <rect x="52" y="216" width="156" height="32" rx="16" fill="rgba(15,23,42,0.75)" stroke="rgba(255,255,255,0.28)" strokeWidth="2" />
+      {/* Squared LAST ONE badge */}
+      <rect x="52" y="216" width="156" height="32" rx="6" fill="rgba(15,23,42,0.75)" stroke="rgba(255,255,255,0.28)" strokeWidth="2" />
       <text
         x="130"
         y="237"

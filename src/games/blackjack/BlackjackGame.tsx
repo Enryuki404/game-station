@@ -314,7 +314,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({ onBack }) => {
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-200/80">Dealer</span>
             {dealerCards.length > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full bg-black/40 border border-white/15 text-xs font-mono-num font-bold text-white">
+              <span className="px-2.5 py-0.5 rounded-md bg-black/40 border border-white/15 text-xs font-mono-num font-bold text-white">
                 {dealerHidden ? `${dealerShownEval.total} + ?` : dealerShownEval.total}
               </span>
             )}
@@ -340,7 +340,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({ onBack }) => {
 
         {/* Status Banner */}
         <div className="flex justify-center">
-          <div className="rounded-full bg-black/45 border border-white/15 px-5 py-2 text-xs sm:text-sm font-semibold text-amber-200 text-center">
+          <div className="rounded-md bg-black/45 border border-white/15 px-5 py-2 text-xs sm:text-sm font-semibold text-amber-200 text-center">
             {banner}
           </div>
         </div>
@@ -364,11 +364,11 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({ onBack }) => {
                     <span className="font-bold text-white">
                       {hands.length > 1 ? `Tangan #${idx + 1}` : 'Kartumu'}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-slate-900/80 text-emerald-300 font-mono-num font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-slate-900/80 text-emerald-300 font-mono-num font-bold">
                       {ev.total}
                       {ev.isSoft ? ' (Soft)' : ''}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono-num font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-mono-num font-semibold">
                       Taruhan: {hand.bet}
                     </span>
                   </div>
@@ -387,7 +387,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({ onBack }) => {
 
                   {hand.result && (
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${
+                      className={`px-3 py-1 rounded-md text-xs font-extrabold uppercase tracking-wider ${
                         hand.result === 'win' || hand.result === 'blackjack'
                           ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
                           : hand.result === 'push'

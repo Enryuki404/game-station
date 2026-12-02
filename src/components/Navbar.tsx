@@ -166,7 +166,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeGame, onSelectHome }) => {
             {chipDelta && (
               <span
                 key={chipDelta.id}
-                className={`pointer-events-none absolute -bottom-5 right-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold font-mono-num shadow-md animate-chip-float ${
+                className={`pointer-events-none absolute -bottom-5 right-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold font-mono-num shadow-md animate-chip-float ${
                   chipDelta.amount > 0 ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white'
                 }`}
               >

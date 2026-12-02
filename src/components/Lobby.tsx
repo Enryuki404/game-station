@@ -162,7 +162,7 @@ const GameCoverArtwork: React.FC<{ id: GameId; title: string; subtitle: string; 
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-black/15" />
 
       <div className="relative z-10 h-full p-4 flex flex-col justify-end">
-        <span className="inline-block w-fit px-2.5 py-0.5 rounded-full bg-black/55 border border-white/15 text-[11px] font-bold text-white/95 backdrop-blur-md mb-1.5">
+        <span className="inline-block w-fit px-2.5 py-0.5 rounded-md bg-black/55 border border-white/15 text-[11px] font-bold text-white/95 backdrop-blur-md mb-1.5">
           {subtitle}
         </span>
         <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight drop-shadow-md">{title}</h2>
@@ -212,7 +212,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onSelectGame, onStartOnline, onOpe
       <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900/95 via-slate-900/80 to-indigo-950/60 p-4 sm:p-6 md:p-8 shadow-2xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">
+            <div className="inline-flex items-center gap-2 rounded-md border border-emerald-400/35 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">
               <Sparkles className="w-3.5 h-3.5" /> Publik • Gratis • Tanpa Login — 6 Game Siap Dimainkan
             </div>
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
@@ -318,7 +318,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onSelectGame, onStartOnline, onOpe
                     {game.modes.map((m) => (
                       <span
                         key={m}
-                        className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${game.badgeColor}`}
+                        className={`px-2.5 py-0.5 rounded-md border text-[11px] font-semibold ${game.badgeColor}`}
                       >
                         {m}
                       </span>

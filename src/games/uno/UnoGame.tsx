@@ -715,30 +715,30 @@ export const UnoGame: React.FC<UnoGameProps> = ({ onBack, initialRoomCode, initi
           <div className="relative z-30 flex items-start justify-between gap-2 text-[11px] sm:text-xs">
             <div className="flex flex-wrap items-center gap-1.5 max-w-[52%] md:max-w-[calc(100%-18rem)]">
               {activeVariant !== 'allwild' ? (
-                <span className={`px-2.5 py-1 rounded-full border backdrop-blur-sm font-semibold inline-flex items-center gap-1.5 ${COLOR_STYLES[activeColor].pill}`}>
+                <span className={`px-2.5 py-1 rounded-md border backdrop-blur-sm font-semibold inline-flex items-center gap-1.5 ${COLOR_STYLES[activeColor].pill}`}>
                   <span className={`w-2 h-2 rounded-full ${COLOR_STYLES[activeColor].ring}`} />
                   {UNO_COLOR_LABELS[activeColor]}
                 </span>
               ) : (
-                <span className="px-2.5 py-1 rounded-full border border-violet-400/40 bg-violet-500/20 text-violet-200 font-semibold backdrop-blur-sm">
+                <span className="px-2.5 py-1 rounded-md border border-violet-400/40 bg-violet-500/20 text-violet-200 font-semibold backdrop-blur-sm">
                   All Wild
                 </span>
               )}
-              <span className="px-2.5 py-1 rounded-full border border-white/15 bg-black/45 text-emerald-50 font-mono-num font-semibold backdrop-blur-sm">
+              <span className="px-2.5 py-1 rounded-md border border-white/15 bg-black/45 text-emerald-50 font-mono-num font-semibold backdrop-blur-sm">
                 Dek: {drawCount}
               </span>
-              <span className="px-2.5 py-1 rounded-full border border-white/15 bg-black/45 text-emerald-50 inline-flex items-center gap-1.5 font-medium backdrop-blur-sm">
+              <span className="px-2.5 py-1 rounded-md border border-white/15 bg-black/45 text-emerald-50 inline-flex items-center gap-1.5 font-medium backdrop-blur-sm">
                 <RotateCw className={`w-3.5 h-3.5 transition-transform duration-300 ${direction === -1 ? '-scale-x-100' : ''}`} />
                 <span className="hidden sm:inline">{direction === 1 ? 'Searah' : 'Berlawanan'}</span>
               </span>
               {pendingDraw > 0 && (
-                <span className="px-2.5 py-1 rounded-full border border-rose-400/70 bg-rose-600/80 text-white inline-flex items-center gap-1 font-extrabold animate-pulse shadow-lg">
+                <span className="px-2.5 py-1 rounded-md border border-rose-400/70 bg-rose-600/80 text-white inline-flex items-center gap-1 font-extrabold animate-pulse shadow-lg">
                   <Flame className="w-3.5 h-3.5 text-amber-200" />
                   {activeVariant === 'attack' ? `Wajib Tekan ${pendingDraw}×` : `Tumpukan +${pendingDraw}`}
                 </span>
               )}
               {activeVariant === 'nomercy' && (
-                <span className="px-2.5 py-1 rounded-full border border-amber-400/35 bg-black/45 text-amber-200 inline-flex items-center gap-1 font-semibold backdrop-blur-sm">
+                <span className="px-2.5 py-1 rounded-md border border-amber-400/35 bg-black/45 text-amber-200 inline-flex items-center gap-1 font-semibold backdrop-blur-sm">
                   <ShieldAlert className="w-3.5 h-3.5" /> Batas KO: 25
                 </span>
               )}
@@ -828,7 +828,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({ onBack, initialRoomCode, initi
               {actionBurst && (
                 <div
                   key={actionBurst.id}
-                  className={`pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full text-xs font-black tracking-wider shadow-xl animate-banner-pop z-20 whitespace-nowrap ${actionBurst.tone}`}
+                  className={`pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-md text-xs font-black tracking-wider shadow-xl animate-banner-pop z-20 whitespace-nowrap ${actionBurst.tone}`}
                 >
                   {actionBurst.text}
                 </div>
@@ -975,7 +975,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({ onBack, initialRoomCode, initi
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-2xl border border-amber-400/50 bg-slate-900 p-5 shadow-2xl animate-pop-in space-y-4 text-center">
             <div className="space-y-1">
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-[11px] font-black uppercase tracking-wider text-amber-300">
+              <span className="inline-block px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-[11px] font-black uppercase tracking-wider text-amber-300">
                 Color Roulette!
               </span>
               <h3 className="text-lg font-bold text-white">
