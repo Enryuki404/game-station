@@ -33,18 +33,59 @@ export interface OnlineSession {
   room: MultiplayerRoomInfo;
 }
 
-const USE_SOCKET_IO = import.meta.env.VITE_MULTIPLAYER_TRANSPORT === 'socketio';
+const ENV_TRANSPORT = import.meta.env.VITE_MULTIPLAYER_TRANSPORT as string | undefined;
+const ENV_SOCKET_URL = (import.meta.env.VITE_SOCKET_URL as string | undefined)?.trim();
+
+let resolvedTransport: 'peerjs' | 'socketio' | null =
+  ENV_TRANSPORT === 'socketio' || Boolean(ENV_SOCKET_URL)
+    ? 'socketio'
+    : ENV_TRANSPORT === 'peerjs'
+      ? 'peerjs'
+      : null;
+
+let transportProbePromise: Promise<'peerjs' | 'socketio'> | null = null;
+
+async function resolveTransport(): Promise<'peerjs' | 'socketio'> {
+  if (resolvedTransport) return resolvedTransport;
+  if (transportProbePromise) return transportProbePromise;
+
+  transportProbePromise = (async () => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 1600);
+    try {
+      const res = await fetch('/api/health', {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data && data.ok === true) {
+          resolvedTransport = 'socketio';
+          return 'socketio';
+        }
+      }
+    } catch {
+      // No built-in Socket.IO server on this origin; fall back to PeerJS P2P
+    } finally {
+      window.clearTimeout(timer);
+    }
+    resolvedTransport = 'peerjs';
+    return 'peerjs';
+  })();
+
+  return transportProbePromise;
+}
 
 export function getMultiplayerTransport(): 'peerjs' | 'socketio' {
-  return USE_SOCKET_IO ? 'socketio' : 'peerjs';
+  return resolvedTransport === 'socketio' ? 'socketio' : 'peerjs';
 }
 
 let socketSingleton: Socket | null = null;
 
 function getSocketIoClient(): Socket {
   if (!socketSingleton) {
-    const customUrl = import.meta.env.VITE_SOCKET_URL as string | undefined;
-    socketSingleton = io(customUrl || undefined, {
+    socketSingleton = io(ENV_SOCKET_URL || undefined, {
       transports: ['websocket', 'polling'],
       autoConnect: true,
     });
@@ -56,10 +97,10 @@ function getSocketIoClient(): Socket {
 }
 
 export function getSocket(): MultiplayerClient {
-  return USE_SOCKET_IO ? getSocketIoClient() : getPeerClient();
+  return resolvedTransport === 'socketio' ? getSocketIoClient() : getPeerClient();
 }
 
-function ensureSocketConnected(socket: Socket, timeoutMs = 4500): Promise<void> {
+function ensureSocketConnected(socket: Socket, timeoutMs = 7000): Promise<void> {
   if (socket.connected) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => {
@@ -89,7 +130,8 @@ export async function createOnlineRoom(
   gameId: MultiplayerGameId,
   nickname: string
 ): Promise<OnlineSession> {
-  if (!USE_SOCKET_IO) {
+  const transport = await resolveTransport();
+  if (transport !== 'socketio') {
     return createPeerRoom(gameId, nickname);
   }
 
@@ -120,7 +162,8 @@ export async function joinOnlineRoom(
   nickname: string,
   gameId?: MultiplayerGameId
 ): Promise<OnlineSession> {
-  if (!USE_SOCKET_IO) {
+  const transport = await resolveTransport();
+  if (transport !== 'socketio') {
     return joinPeerRoom(code, nickname, gameId);
   }
 
@@ -147,7 +190,8 @@ export async function joinOnlineRoom(
 }
 
 export async function lookupOnlineRoom(code: string): Promise<MultiplayerRoomInfo> {
-  if (!USE_SOCKET_IO) {
+  const transport = await resolveTransport();
+  if (transport !== 'socketio') {
     return lookupPeerRoom(code);
   }
 
@@ -169,7 +213,7 @@ export async function lookupOnlineRoom(code: string): Promise<MultiplayerRoomInf
 }
 
 export function leaveOnlineRoom(): void {
-  if (!USE_SOCKET_IO) {
+  if (resolvedTransport !== 'socketio') {
     leavePeerRoom();
     return;
   }

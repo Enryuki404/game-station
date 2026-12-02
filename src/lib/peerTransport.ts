@@ -28,15 +28,64 @@ const MAX_PLAYERS: Record<MultiplayerGameId, number> = {
   uno: 6,
 };
 
+function buildIceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:openrelay.metered.ca:80' },
+  ];
+
+  const customTurnRaw = (import.meta.env.VITE_TURN_URL as string | undefined)?.trim();
+  const customTurnUser = (import.meta.env.VITE_TURN_USERNAME as string | undefined)?.trim();
+  const customTurnCred = (import.meta.env.VITE_TURN_CREDENTIAL as string | undefined)?.trim();
+  if (customTurnRaw) {
+    const urls = customTurnRaw
+      .split(',')
+      .map((u) => u.trim())
+      .filter(Boolean);
+    if (urls.length > 0) {
+      servers.push({
+        urls,
+        ...(customTurnUser ? { username: customTurnUser } : {}),
+        ...(customTurnCred ? { credential: customTurnCred } : {}),
+      });
+    }
+  }
+
+  // Public Metered Open Relay TURN servers so symmetric NAT / cellular CGNAT peers can connect
+  servers.push(
+    {
+      urls: 'turn:openrelay.metered.ca:80',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turns:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    }
+  );
+
+  return servers;
+}
+
 const PEER_OPTIONS: PeerOptions = {
   debug: 0,
   config: {
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun2.l.google.com:19302' },
-      { urls: 'stun:stun.cloudflare.com:3478' },
-    ],
+    iceServers: buildIceServers(),
+    iceCandidatePoolSize: 4,
   },
 };
 
@@ -74,7 +123,9 @@ let activePeer: Peer | null = null;
 let hostRoom: HostRoomState | null = null;
 let guestConn: DataConnection | null = null;
 let reqSeq = 0;
-let unloadHookRegistered = false;
+let lifecycleHooksRegistered = false;
+let reconnectTimer: number | null = null;
+let reconnectAttempts = 0;
 
 function codeToPeerId(code: string): string {
   return `${PEER_PREFIX}${code.trim().toLowerCase()}`;
@@ -602,32 +653,79 @@ function sendGuestRequest(conn: DataConnection, event: string, payload?: any, ti
   });
 }
 
-function registerBeforeUnload(): void {
-  if (unloadHookRegistered || typeof window === 'undefined') return;
-  unloadHookRegistered = true;
+function schedulePeerReconnect(peer: Peer): void {
+  if (activePeer !== peer || !hostRoom || peer.destroyed || !peer.disconnected) return;
+  if (reconnectTimer !== null) {
+    window.clearTimeout(reconnectTimer);
+  }
+  reconnectAttempts += 1;
+  const delay = Math.min(5000, 600 * reconnectAttempts);
+  reconnectTimer = window.setTimeout(() => {
+    reconnectTimer = null;
+    if (activePeer === peer && hostRoom && !peer.destroyed && peer.disconnected) {
+      try {
+        peer.reconnect();
+      } catch {
+        // Ignore reconnect errors; subsequent events trigger retry
+      }
+    }
+  }, delay);
+}
+
+function registerLifecycleHooks(): void {
+  if (lifecycleHooksRegistered || typeof window === 'undefined') return;
+  lifecycleHooksRegistered = true;
+
   window.addEventListener('beforeunload', () => {
     leavePeerRoom();
   });
+
+  const tryImmediateReconnect = () => {
+    if (activePeer && hostRoom && !activePeer.destroyed && activePeer.disconnected) {
+      try {
+        activePeer.reconnect();
+      } catch {
+        // Ignore reconnect errors
+      }
+    }
+  };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        tryImmediateReconnect();
+      }
+    });
+  }
+
+  window.addEventListener('online', tryImmediateReconnect);
 }
 
 function openPeerInstance(peerId?: string): Promise<Peer> {
   return new Promise((resolve, reject) => {
     const peer = peerId ? new Peer(peerId, PEER_OPTIONS) : new Peer(PEER_OPTIONS);
+    let settled = false;
     const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
       try {
         peer.destroy();
       } catch {
         // ignore
       }
       reject(new Error('Gagal terhubung ke server signaling P2P. Cek koneksi internetmu.'));
-    }, 9000);
+    }, 10000);
 
     peer.once('open', () => {
+      if (settled) return;
+      settled = true;
       window.clearTimeout(timer);
       resolve(peer);
     });
 
     peer.once('error', (err) => {
+      if (settled) return;
+      settled = true;
       window.clearTimeout(timer);
       try {
         peer.destroy();
@@ -639,40 +737,59 @@ function openPeerInstance(peerId?: string): Promise<Peer> {
   });
 }
 
-function connectToHostPeer(peer: Peer, hostPeerId: string, timeoutMs = 9000): Promise<DataConnection> {
+type ConnectFailCode = 'peer-unavailable' | 'ice-failed' | 'timeout' | 'conn-error';
+
+class PeerConnectError extends Error {
+  code: ConnectFailCode;
+  constructor(code: ConnectFailCode, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function connectOnce(peer: Peer, hostPeerId: string, timeoutMs: number): Promise<DataConnection> {
   return new Promise((resolve, reject) => {
     const conn = peer.connect(hostPeerId, { reliable: true, serialization: 'json' });
     let settled = false;
 
     const cleanup = () => {
       peer.off('error', onPeerError);
+      conn.off('iceStateChanged', onIceState);
     };
 
-    const timer = window.setTimeout(() => {
+    const fail = (code: ConnectFailCode, message: string) => {
       if (settled) return;
       settled = true;
+      window.clearTimeout(timer);
       cleanup();
       try {
         conn.close();
       } catch {
         // ignore
       }
-      reject(new Error('Room tidak ditemukan atau Host sedang offline.'));
+      reject(new PeerConnectError(code, message));
+    };
+
+    const timer = window.setTimeout(() => {
+      fail('timeout', 'Koneksi ke Host P2P timeout.');
     }, timeoutMs);
 
     const onPeerError = (err: { type?: string }) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      cleanup();
       if (err?.type === 'peer-unavailable') {
-        reject(new Error('Kode room tidak ditemukan atau Host sudah menutup room.'));
+        fail('peer-unavailable', 'Kode room tidak ditemukan atau Host sedang offline.');
       } else {
-        reject(new Error('Gagal tersambung ke Host P2P.'));
+        fail('conn-error', 'Gagal tersambung ke Host P2P.');
+      }
+    };
+
+    const onIceState = (state: RTCIceConnectionState) => {
+      if (state === 'failed') {
+        fail('ice-failed', 'Negosiasi WebRTC/NAT ke Host gagal.');
       }
     };
 
     peer.once('error', onPeerError);
+    conn.on('iceStateChanged', onIceState);
 
     conn.once('open', () => {
       if (settled) return;
@@ -683,16 +800,41 @@ function connectToHostPeer(peer: Peer, hostPeerId: string, timeoutMs = 9000): Pr
     });
 
     conn.once('error', () => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      cleanup();
-      reject(new Error('Koneksi P2P ke Host gagal.'));
+      fail('conn-error', 'Koneksi P2P ke Host gagal.');
     });
   });
 }
 
+async function connectToHostPeer(peer: Peer, hostPeerId: string, timeoutMs = 12000): Promise<DataConnection> {
+  const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await connectOnce(peer, hostPeerId, timeoutMs);
+    } catch (err) {
+      const code = err instanceof PeerConnectError ? err.code : 'conn-error';
+      if (attempt === 0) {
+        await wait(code === 'peer-unavailable' ? 700 : 500);
+        continue;
+      }
+      if (code === 'peer-unavailable') {
+        throw new Error('Kode room tidak ditemukan atau Host sudah menutup room.');
+      }
+      throw new Error(
+        'Koneksi P2P ke Host terblokir jaringan/NAT. Pastikan tab Host tetap terbuka, atau coba ganti jaringan Wi-Fi/data.'
+      );
+    }
+  }
+  throw new Error('Gagal tersambung ke Host.');
+}
+
 export function leavePeerRoom(): void {
+  if (reconnectTimer !== null) {
+    window.clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  reconnectAttempts = 0;
+
   if (hostRoom?.unoBotTimer !== null && hostRoom?.unoBotTimer !== undefined) {
     window.clearTimeout(hostRoom.unoBotTimer);
   }
@@ -739,7 +881,7 @@ export function leavePeerRoom(): void {
 }
 
 export async function createPeerRoom(gameId: MultiplayerGameId, nickname: string): Promise<OnlineSession> {
-  registerBeforeUnload();
+  registerLifecycleHooks();
   leavePeerRoom();
 
   let peer: Peer | null = null;
@@ -775,6 +917,23 @@ export async function createPeerRoom(gameId: MultiplayerGameId, nickname: string
     billiardTurn: 1,
   };
 
+  peer.on('open', () => {
+    reconnectAttempts = 0;
+  });
+  peer.on('disconnected', () => schedulePeerReconnect(peer));
+  peer.on('error', (err: any) => {
+    if (
+      activePeer === peer &&
+      hostRoom &&
+      !peer.destroyed &&
+      (err?.type === 'network' ||
+        err?.type === 'server-error' ||
+        err?.type === 'socket-closed' ||
+        err?.type === 'disconnected')
+    ) {
+      schedulePeerReconnect(peer);
+    }
+  });
   peer.on('connection', handleIncomingConnection);
 
   const info = publicRoomInfo(hostRoom);
@@ -796,7 +955,7 @@ export async function joinPeerRoom(
   nickname: string,
   gameId?: MultiplayerGameId
 ): Promise<OnlineSession> {
-  registerBeforeUnload();
+  registerLifecycleHooks();
   leavePeerRoom();
 
   const cleanCode = code.trim().toUpperCase();
@@ -871,25 +1030,32 @@ export async function lookupPeerRoom(code: string): Promise<MultiplayerRoomInfo>
   }
 
   const tempPeer = await openPeerInstance();
+  let conn: DataConnection | null = null;
   try {
-    const conn = await connectToHostPeer(tempPeer, codeToPeerId(cleanCode), 8000);
+    conn = await connectToHostPeer(tempPeer, codeToPeerId(cleanCode), 10000);
+    const activeConn = conn;
     const res = await new Promise<any>((resolve, reject) => {
       const reqId = `lookup-${++reqSeq}`;
       const timer = window.setTimeout(() => reject(new Error('Timeout memeriksa room.')), 6000);
-      conn.on('data', (raw) => {
+      activeConn.on('data', (raw) => {
         const msg = raw as WireMessage;
         if (msg?.kind === 'ack' && msg.reqId === reqId) {
           window.clearTimeout(timer);
           resolve(msg.data);
         }
       });
-      conn.send({ kind: 'req', reqId, event: 'room:lookup', payload: { code: cleanCode } } satisfies WireMessage);
+      activeConn.send({ kind: 'req', reqId, event: 'room:lookup', payload: { code: cleanCode } } satisfies WireMessage);
     });
     if (!res?.ok || !res.room) {
       throw new Error(res?.error || 'Room tidak ditemukan.');
     }
     return res.room;
   } finally {
+    try {
+      conn?.close();
+    } catch {
+      // ignore
+    }
     try {
       tempPeer.destroy();
     } catch {

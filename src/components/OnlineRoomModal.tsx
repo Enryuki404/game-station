@@ -4,6 +4,7 @@ import { useGameStation } from '../context/GameStationContext';
 import {
   buildInviteUrl,
   createOnlineRoom,
+  getMultiplayerTransport,
   joinOnlineRoom,
   type MultiplayerGameId,
   type OnlineSession,
@@ -114,7 +115,11 @@ export const OnlineRoomModal: React.FC<OnlineRoomModalProps> = ({
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-extrabold text-white">Mabar Online — {gameTitle}</h2>
-            <p className="text-xs text-slate-400">Main P2P langsung sebagai Guest (tanpa login &amp; gratis)</p>
+            <p className="text-xs text-slate-400">
+              {getMultiplayerTransport() === 'socketio'
+                ? 'Server Realtime — Main langsung sebagai Guest (tanpa login & gratis)'
+                : 'P2P WebRTC + Relay — Main langsung sebagai Guest (tanpa login & gratis)'}
+            </p>
           </div>
           <button
             type="button"
@@ -177,6 +182,14 @@ export const OnlineRoomModal: React.FC<OnlineRoomModalProps> = ({
                 ))}
               </div>
             </div>
+
+            {getMultiplayerTransport() === 'peerjs' &&
+              activeSession.room.hostId === activeSession.playerId &&
+              activeSession.room.players.length < 2 && (
+                <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                  Tips: Biarkan tab ini tetap terbuka sambil menunggu teman bergabung.
+                </p>
+              )}
 
             <button
               type="button"
